@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Diplomatic Correspondence Study</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --card: #22263a;
+  --border: #2e3350;
+  --gold: #e8b84b;
+  --gold2: #f5d078;
+  --blue: #4a7fc1;
+  --green: #4caf82;
+  --red: #d9534f;
+  --text: #e8e8f0;
+  --muted: #8891b0;
+  --radius: 14px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  font-size: 15px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── LANG PICKER ── */
+#langScreen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 30px 24px;
+  background: radial-gradient(ellipse at 50% 30%, #1e2a4a 0%, #0f1117 70%);
+}
+#langScreen h1 {
+  font-size: 1.5rem;
+  color: var(--gold);
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#langScreen p { color: var(--muted); text-align: center; font-size: 0.9rem; }
+.lang-btn {
+  width: 100%;
+  max-width: 320px;
+  padding: 20px 24px;
+  border-radius: var(--radius);
+  border: 2px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.1rem;
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.lang-btn:hover, .lang-btn:active { border-color: var(--gold); background: #2a2f47; }
+.lang-btn .flag { font-size: 2rem; }
+.lang-btn div { text-align: left; }
+.lang-btn .lang-name { font-weight: 700; }
+.lang-btn .lang-sub { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+/* ── APP ── */
+#app { display: none; }
+
+/* ── HEADER ── */
+.app-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.app-header h1 { font-size: 1rem; font-weight: 700; color: var(--gold); }
+.app-header .sub { font-size: 0.72rem; color: var(--muted); margin-top: 1px; }
+.switch-lang {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.2s;
+}
+.switch-lang:hover { color: var(--gold); }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.nav-btn {
+  flex: 1;
+  padding: 12px 4px 10px;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.65rem;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: color 0.15s;
+}
+.nav-btn .icon { font-size: 1.3rem; }
+.nav-btn.active { color: var(--gold); }
+
+/* ── SCREENS ── */
+.screen { display: none; padding: 18px 16px 90px; }
+.screen.active { display: block; }
+
+/* ── SECTION TITLE ── */
+.screen-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 6px;
+}
+.screen-subtitle {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+/* ── DOCUMENT CARDS (Learn) ── */
+.doc-list { display: flex; flex-direction: column; gap: 12px; }
+.doc-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.doc-head {
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+.doc-head:active { background: #2a2f47; }
+.doc-emoji { font-size: 1.6rem; flex-shrink: 0; }
+.doc-info { flex: 1; min-width: 0; }
+.doc-name { font-weight: 700; font-size: 0.97rem; }
+.doc-tag { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+.doc-chevron { font-size: 1rem; color: var(--muted); transition: transform 0.25s; flex-shrink: 0; }
+.doc-item.open .doc-chevron { transform: rotate(180deg); }
+
+.doc-body {
+  display: none;
+  border-top: 1px solid var(--border);
+}
+.doc-item.open .doc-body { display: block; }
+
+/* ── TABS inside card ── */
+.card-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.card-tabs::-webkit-scrollbar { display: none; }
+.ctab {
+  padding: 10px 16px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+.ctab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+.card-panel { display: none; padding: 18px 18px 20px; }
+.card-panel.active { display: block; }
+
+/* audio bar */
+.audio-bar {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.play-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #111;
+  border: none;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.play-btn:active { background: var(--gold2); }
+.audio-label { font-size: 0.8rem; color: var(--muted); flex: 1; }
+.audio-label strong { display: block; color: var(--text); margin-bottom: 1px; }
+
+/* content text */
+.body-text { font-size: 0.9rem; line-height: 1.8; color: var(--text); }
+.body-text p { margin-bottom: 12px; }
+.body-text ul { margin: 8px 0 12px 18px; }
+.body-text li { margin-bottom: 5px; }
+.hl { color: var(--gold); font-weight: 600; }
+.hl-r { color: #f08070; font-weight: 600; }
+.hl-g { color: var(--green); font-weight: 600; }
+
+.rule-pill {
+  display: inline-block;
+  background: rgba(232,184,75,0.12);
+  border: 1px solid rgba(232,184,75,0.3);
+  color: var(--gold);
+  border-radius: 20px;
+  padding: 3px 10px;
+  font-size: 0.72rem;
+  margin: 2px 3px 2px 0;
+  font-weight: 600;
+}
+.rule-pill.red { background: rgba(217,83,79,0.12); border-color: rgba(217,83,79,0.3); color: #f08070; }
+.rule-pill.green { background: rgba(76,175,130,0.12); border-color: rgba(76,175,130,0.3); color: var(--green); }
+
+/* ── LETTER SAMPLE ── */
+.letter-wrap {
+  background: #fdfcf7;
+  color: #1a1208;
+  border-radius: 10px;
+  padding: 20px 18px;
+  font-family: Georgia, 'Noto Serif SC', serif;
+  font-size: 0.83rem;
+  line-height: 1.9;
+  position: relative;
+}
+.letter-wrap .badge-top {
+  position: absolute;
+  top: -10px; right: 14px;
+  background: var(--gold);
+  color: #111;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 10px;
+  letter-spacing: 0.06em;
+  font-family: sans-serif;
+}
+.letter-wrap .lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8b4513;
+  margin-bottom: 2px;
+  font-family: sans-serif;
+}
+.letter-wrap hr { border: none; border-top: 1px dashed #ccc; margin: 10px 0; }
+.letter-wrap .seal-circle {
+  width: 50px; height: 50px;
+  border: 2px solid #8b6914;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin: 4px 0;
+  background: rgba(139,105,20,0.07);
+}
+
+/* ── Q&A ── */
+.qa-list { display: flex; flex-direction: column; gap: 10px; }
+.qa-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.qa-q {
+  padding: 15px 16px;
+  display: flex;
+  gap: 12px;
+  cursor: pointer;
+  align-items: flex-start;
+}
+.qa-q:active { background: #2a2f47; }
+.qa-num {
+  background: var(--red);
+  color: white;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.qa-q-text { font-size: 0.88rem; line-height: 1.5; font-weight: 600; flex: 1; }
+.qa-a {
+  display: none;
+  padding: 14px 16px 16px 52px;
+  font-size: 0.86rem;
+  line-height: 1.75;
+  border-top: 1px solid var(--border);
+  color: #c8d0e8;
+}
+.qa-item.open .qa-a { display: block; }
+
+/* ── SCENARIOS ── */
+.sc-item {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  margin-bottom: 14px;
+}
+.sc-num { font-size: 0.7rem; color: var(--green); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; }
+.sc-situation {
+  background: var(--surface);
+  border-left: 3px solid var(--blue);
+  padding: 12px 14px;
+  border-radius: 0 8px 8px 0;
+  font-size: 0.87rem;
+  line-height: 1.7;
+  margin-bottom: 14px;
+  font-style: italic;
+}
+.sc-q { font-weight: 700; font-size: 0.88rem; margin-bottom: 12px; color: var(--gold2); }
+.sc-opts { display: flex; flex-direction: column; gap: 8px; }
+.sc-opt {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: border-color 0.15s;
+}
+.sc-opt:active { opacity: 0.8; }
+.sc-opt.correct { border-color: var(--green); color: var(--green); background: rgba(76,175,130,0.08); }
+.sc-opt.wrong { border-color: var(--red); color: var(--red); background: rgba(217,83,79,0.08); }
+.sc-explain {
+  display: none;
+  margin-top: 12px;
+  padding: 12px 14px;
+  background: rgba(74,127,193,0.1);
+  border-left: 3px solid var(--blue);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.83rem;
+  line-height: 1.7;
+  color: #c0ccec;
+}
+.sc-explain.show { display: block; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ LANGUAGE PICKER ══════════ -->
+<div id="langScreen">
+  <div style="font-size:3rem;">🌐</div>
+  <h1>Diplomatic Correspondence<br>外交函件学习</h1>
+  <p>Choose your language / 请选择语言</p>
+  <button class="lang-btn" onclick="startApp('en')">
+    <span class="flag">🇬🇧</span>
+    <div>
+      <div class="lang-name">English</div>
+      <div class="lang-sub">Narrated in English</div>
+    </div>
+  </button>
+  <button class="lang-btn" onclick="startApp('zh')">
+    <span class="flag">🇨🇳</span>
+    <div>
+      <div class="lang-name">中文（普通话）</div>
+      <div class="lang-sub">用中文讲解（普通话朗读）</div>
+    </div>
+  </button>
+</div>
+
+<!-- ══════════ APP ══════════ -->
+<div id="app">
+  <div class="app-header">
+    <div>
+      <div class="app-header h1" id="appTitle" style="font-size:1rem;font-weight:700;color:var(--gold);">Diplomatic Study</div>
+      <div class="sub" id="appSub">Exam Preparation</div>
+    </div>
+    <button class="switch-lang" onclick="goLang()" id="switchBtn">🌐 Language</button>
+  </div>
+
+  <!-- ── LEARN ── -->
+  <div class="screen active" id="screen-learn">
+    <div class="screen-title" id="t-learn">📖 All Document Types</div>
+    <div class="screen-subtitle" id="s-learn">Tap any document to study it. Each has an audio explanation, full description, and a real letter sample.</div>
+    <div class="doc-list" id="docList"></div>
+  </div>
+
+  <!-- ── Q&A ── -->
+  <div class="screen" id="screen-qa">
+    <div class="screen-title" id="t-qa">🎓 Teacher's Questions</div>
+    <div class="screen-subtitle" id="s-qa">Tap each question to reveal the model answer.</div>
+    <div class="qa-list" id="qaList"></div>
+  </div>
+
+  <!-- ── SCENARIOS ── -->
+  <div class="screen" id="screen-sc">
+    <div class="screen-title" id="t-sc">🗂 Scenario Practice</div>
+    <div class="screen-subtitle" id="s-sc">Read the situation and choose the correct document. The teacher will test you this way.</div>
+    <div id="scList"></div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="showScreen('learn',this)">
+      <span class="icon">📖</span>
+      <span id="nav-learn">Learn</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('qa',this)">
+      <span class="icon">🎓</span>
+      <span id="nav-qa">Q&amp;A</span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('sc',this)">
+      <span class="icon">🗂</span>
+      <span id="nav-sc">Scenarios</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DATA
+// ══════════════════════════════════════════
+const DATA = {
+  en: {
+    appTitle: "Diplomatic Study",
+    appSub: "Exam Preparation",
+    switchBtn: "🌐 中文",
+    navLearn: "Learn", navQA: "Q&A", navSc: "Scenarios",
+    tLearn: "📖 All Document Types",
+    sLearn: "Tap any document to study it. Each has audio, a full explanation, and a real letter sample.",
+    tQA: "🎓 Teacher's Questions",
+    sQA: "Tap each question to reveal the model answer.",
+    tSc: "🗂 Scenario Practice",
+    sSc: "Read the situation and choose the correct document. The teacher will test you this way.",
+    tabExplain: "Explanation", tabRules: "Format Rules", tabSample: "Letter Sample",
+    audioLabel: "Listen to explanation",
+    docs: [
+      {
+        emoji:"✉️", name:"Personal Note",
+        tag:"1st person · Signed · No seal",
+        explain:`<p>A <span class="hl">personal note</span> is a formal diplomatic letter written entirely in the <span class="hl">first person</span> — you write "I" throughout. It is one of the five classic diplomatic documents.</p>
+<p>It is used to present official positions, lodge protests, congratulate, send condolences, or make notifications. Sent between ambassadors and foreign ministers.</p>
+<p><span class="hl">Critical rule:</span> If you receive a personal note, you MUST reply with a personal note — never with a verbal note.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ First person ("I...")</span> <span class="rule-pill green">✔ Signature required</span> <span class="rule-pill green">✔ Black ink only</span> <span class="rule-pill red">✘ No seal</span> <span class="rule-pill red">✘ No registration number</span></div>
+<ul>
+<li>Written on quality official note paper</li>
+<li>Signature must be in <span class="hl-r">black ink only</span> — blue, red, green ink carries different meanings</li>
+<li>Opening: "Your Excellency," or "Dear Ambassador,"</li>
+<li>Close: "Please accept, Excellency, the assurances of my highest consideration."</li>
+<li>Bottom: full name, title, date</li>
+<li>In <span class="hl">protest notes</span> — courtesy phrases at opening may be omitted</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">PERSONAL NOTE</span>
+<div class="lbl">Letterhead — Ministry of Foreign Affairs / Embassy</div>
+<br>
+<div><b>Your Excellency,</b></div>
+<br>
+<div>It is an honour for me to inform Your Excellency that the Government of the Republic of [State] has decided to…</div>
+<br>
+<div>I would be grateful if Your Excellency could kindly convey to your Government the sincere wishes of…</div>
+<br>
+<div>Please accept, Excellency, the assurances of my highest consideration.</div>
+<hr>
+<div>[Handwritten Signature — black ink]</div>
+<div><b>Ambassador [Full Name]</b></div>
+<div>Ministry of Foreign Affairs</div>
+<div>[City], [Date]</div>
+</div>`,
+        audio:`A personal note is a formal diplomatic letter written in the first person. You write "I" throughout the entire document. It must be signed — in black ink only. It does not have a seal. The opening reads: Your Excellency, or Dear Ambassador. The closing always says: Please accept, Excellency, the assurances of my highest consideration. Important rule: if you receive a personal note, you must always reply with a personal note — never a verbal note.`
+      },
+      {
+        emoji:"📜", name:"Verbal Note (Note Verbale)",
+        tag:"3rd person · Sealed · Most common",
+        explain:`<p>The <span class="hl">verbal note</span> — note verbale in French — is the <span class="hl">most widely used</span> document in diplomatic correspondence. Despite the name, it is always written, never spoken.</p>
+<p>It is written in the <span class="hl">third person</span>: "The Ministry presents its compliments..." and is sealed with the official seal of the institution.</p>
+<p>It handles everything: political positions, protests, requests, congratulations, economic, cultural and bilateral matters. A verbal note must be answered with a verbal note.</p>
+<p><span class="hl">In protest notes:</span> compliments at opening and closing are completely omitted.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ Third person</span> <span class="rule-pill green">✔ Official seal</span> <span class="rule-pill green">✔ Registration number</span> <span class="rule-pill red">✘ No signature (usually)</span></div>
+<ul>
+<li>Written on official note paper with institutional heading</li>
+<li>Registration/index number is required</li>
+<li>Date and place written in <span class="hl">lower right corner</span></li>
+<li>Recipient address written in <span class="hl">lower left corner</span></li>
+<li>Seal must be placed upright, emblem facing up, writing legible</li>
+<li><span class="hl-r">Only Morocco</span> places the seal at the top — all other countries use the bottom</li>
+<li>If over one page: only first page uses official paper; subsequent pages attached separately</li>
+<li>Protest notes: omit ALL compliments — begin directly with the grounds for protest</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">VERBAL NOTE</span>
+<div style="display:flex;justify-content:space-between;align-items:flex-start;">
+  <div><div class="lbl">EMBASSY OF [STATE]</div><div class="lbl">Official Note Paper</div></div>
+  <div style="text-align:right;"><div class="lbl">No. 045/2025</div></div>
+</div>
+<br>
+<div>The Embassy of the Republic of [State] presents its compliments to the Ministry of Foreign Affairs of [Receiving State] and has the honour to inform that…</div>
+<br>
+<div>The Embassy further wishes to draw the attention of the Ministry to the fact that…</div>
+<br>
+<div>The Embassy avails itself of this opportunity to renew to the Ministry of Foreign Affairs the assurances of its highest consideration.</div>
+<hr>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:8px;">
+  <div><div class="lbl">To:</div>The Ministry of Foreign Affairs<br>of [Receiving State]<br>[City]</div>
+  <div style="text-align:center;"><div class="seal-circle">⚜️</div><br><div class="lbl">SEAL</div></div>
+  <div style="text-align:right;">[City]<br>[Date]</div>
+</div>
+</div>`,
+        audio:`The verbal note, or note verbale, is the most common diplomatic document. It is written entirely in the third person — the Ministry presents its compliments. It always has an official seal and a registration number. The date goes in the lower right corner. The recipient's address goes in the lower left corner. There is usually no signature — the seal authenticates it. For protest notes, the opening and closing compliments are completely removed. Important: only Morocco places the seal at the top of the note — everywhere else it goes at the bottom.`
+      },
+      {
+        emoji:"📝", name:"Aide-Mémoire",
+        tag:"Meeting summary · Hand-delivered · Impersonal style",
+        explain:`<p>An <span class="hl">aide-mémoire</span> means "memory aid" in French. It is a brief written record of key points raised during a diplomatic meeting — to prevent misunderstandings and confirm what was said.</p>
+<p>An ambassador hands it directly to a ministry official <span class="hl">during or after a meeting</span>. It is never sent by post or courier.</p>
+<p>It uses <span class="hl">impersonal language</span>: not "I request" but "It is requested that…"</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill red">✘ No seal</span> <span class="rule-pill red">✘ No compliments</span> <span class="rule-pill red">✘ Never mailed</span> <span class="rule-pill green">✔ Always hand-delivered</span></div>
+<ul>
+<li>Written on plain paper — not official note paper</li>
+<li>Impersonal style: "It is stated…" / "It is requested…" / "Attention is drawn to…" / "It is considered expedient…"</li>
+<li>No opening or closing compliments</li>
+<li>No seal, no registration number</li>
+<li>Signature: optional</li>
+<li>Must be delivered personally — never by post</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">AIDE-MÉMOIRE</span>
+<div class="lbl">AIDE-MÉMOIRE</div>
+<br>
+<div>It is stated that a meeting between the Ambassador of [State A] and the Deputy Minister of Foreign Affairs of [State B] took place on [Date] in [City].</div>
+<br>
+<div>The following matters were discussed:</div>
+<br>
+<div>1. Attention is drawn to the fact that the bilateral visa facilitation agreement has not been implemented as scheduled.</div>
+<br>
+<div>2. It is requested that the Ministry consider expediting the processing of diplomatic visas.</div>
+<br>
+<div>3. It is considered expedient that a follow-up meeting be arranged within the next two weeks.</div>
+<hr>
+<div>[City], [Date]</div>
+<div style="margin-top:8px;">[Optional signature]</div>
+</div>`,
+        audio:`An aide-mémoire is a brief written record of key points from a diplomatic meeting. It is always delivered by hand — never sent by post or courier. It uses impersonal language throughout. Instead of saying I request, you write: it is requested. Instead of I draw your attention, you write: attention is drawn to. There is no seal, no registration number, and no compliments at the opening or closing. It is written on plain paper, not official note paper.`
+      },
+      {
+        emoji:"📚", name:"Memorandum",
+        tag:"Detailed analysis · Historical & legal context",
+        explain:`<p>A <span class="hl">memorandum</span> is a detailed diplomatic document that explains the factual, historical, and legal background of a complex issue in depth.</p>
+<p>It can be submitted as an <span class="hl">independent document</span> or <span class="hl">attached to a verbal note</span>. It is used when a simple note is not enough — when full argumentation is needed.</p>
+<p>Famous example from your course: <span class="hl">Alimardan bey Topchubashov's memorandum</span> to the Paris Peace Conference of 1918, presenting Azerbaijan's claims for recognition of the ADR.</p>
+<p>In modern practice, <span class="hl">Memorandums of Understanding (MoUs)</span> are signed bilaterally after negotiations.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ Can be independent or attached</span> <span class="rule-pill green">✔ Detailed & long</span> <span class="rule-pill green">✔ Third person</span></div>
+<ul>
+<li>Third person style (similar to verbal note)</li>
+<li>Provides historical, factual, and legal arguments</li>
+<li>No compliments usually</li>
+<li>Can be signed bilaterally (as MoU)</li>
+<li>Used independently OR attached to a verbal note</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">MEMORANDUM</span>
+<div class="lbl">MEMORANDUM</div>
+<div class="lbl">Submitted by: Ministry of Foreign Affairs of [State]</div>
+<br>
+<b>On the Question of [Subject]</b>
+<br><br>
+<b>I. Historical Background</b><br>
+The present dispute has its origins in the treaty of [Year], under which [State A] and [State B] agreed to…
+<br><br>
+<b>II. Legal Analysis</b><br>
+Under Article [X] of the [Convention], it is established that… The position of [State] is therefore consistent with international law in that…
+<br><br>
+<b>III. Conclusion and Demands</b><br>
+In light of the above, [State] respectfully requests that… [State] furthermore demands that…
+<hr>
+<div>[City], [Date]</div>
+</div>`,
+        audio:`A memorandum is a detailed diplomatic document that goes deep into the historical, legal, and factual background of an issue. It can be sent as a standalone document or attached to a verbal note as supporting material. When a verbal note protests a border violation, the memorandum provides all the historical maps, treaties, and legal arguments. The most famous example in your course is the memorandum submitted by Alimardan bey Topchubashov to the Paris Peace Conference in 1918, presenting Azerbaijan's case for international recognition. In modern times, a Memorandum of Understanding — or MoU — is signed bilaterally at the end of negotiations.`
+      },
+      {
+        emoji:"📬", name:"Collective Note & Identic Note",
+        tag:"Multi-state · Collective = many→one · Identic = one→many",
+        explain:`<p><span class="hl">Collective Note:</span> Several states send a joint note together to one receiving state. Multiple senders, one recipient.</p>
+<p><span class="hl">Identic Note:</span> One state sends the same note content to several different states simultaneously. One sender, multiple recipients — identical text.</p>
+<p>Example: After the 2008 UN General Assembly resolution on Azerbaijan's occupied territories, Azerbaijan sent <span class="hl">identic notes</span> to the ambassadors of France, Russia, and the United States — same text, different addressees.</p>
+<p>Both are <span class="hl">rarely used</span> in modern diplomatic practice.</p>`,
+        rules:`<div class="body-text">
+<ul>
+<li><b>Collective:</b> Multiple countries sign one note → sent to one state</li>
+<li><b>Identic:</b> One country writes one note → identical copies sent to multiple states</li>
+<li>Both follow verbal note formatting conventions</li>
+<li>Rarely used today — mainly for goodwill messages or coordinated protests</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">IDENTIC NOTE (example)</span>
+<div class="lbl">MINISTRY OF FOREIGN AFFAIRS — [SENDER STATE]</div>
+<div class="lbl">No. 112/2008</div>
+<br>
+<div>The Ministry of Foreign Affairs of [Sender State] presents its compliments to the Embassy of [Recipient State — France / Russia / USA respectively] and has the honour to draw attention to UN General Assembly Resolution [A/RES/62/243] adopted on [Date].</div>
+<br>
+<div>The Ministry wishes to inform the Embassy that this Resolution…</div>
+<br>
+<div>The Ministry avails itself of this opportunity to renew the assurances of its highest consideration.</div>
+<hr>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;">
+  <div class="lbl">To: Embassy of [France / Russia / USA]<br>[City]</div>
+  <div style="text-align:center;"><div class="seal-circle">⚜️</div></div>
+  <div>[City], [Date]</div>
+</div>
+</div>`,
+        audio:`There are two special note types. First, the collective note: several countries act together and send one joint note to a single receiving state. Multiple senders, one recipient. Second, the identic note: one country sends a note with the same content to several different states. One sender, multiple recipients with identical text. A real example from your course: after the 2008 UN General Assembly resolution on Azerbaijan's occupied territories, Azerbaijan sent identic notes to France, Russia, and the United States — same text, three different ambassadors.`
+      },
+      {
+        emoji:"📢", name:"Communiqué",
+        tag:"Joint outcome statement · Short · Post-meeting",
+        explain:`<p>A <span class="hl">communiqué</span> is a short joint statement issued by two or more states — usually after a meeting, summit, or negotiation.</p>
+<p>It summarizes what was agreed or discussed. Think of it as the official announcement after a diplomatic meeting.</p>
+<p>It is <span class="hl">shorter and less detailed</span> than a memorandum. It does not provide arguments — only outcomes.</p>
+<p>Example: a communiqué announcing the establishment of diplomatic relations between two states.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ Joint (2+ states)</span> <span class="rule-pill green">✔ Short</span> <span class="rule-pill green">✔ Published</span></div>
+<ul>
+<li>Issued jointly by two or more states</li>
+<li>Short — summarizes outcomes only</li>
+<li>Published publicly</li>
+<li>No compliments, no detailed arguments</li>
+<li>Shorter than a memorandum</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">COMMUNIQUÉ</span>
+<div class="lbl">JOINT COMMUNIQUÉ</div>
+<br>
+<b>Joint Communiqué of [State A] and [State B]</b>
+<br><br>
+On [Date], [Head of State A] and [Head of State B] met in [City] for official talks. The two leaders reviewed the state of bilateral relations and expressed their shared determination to strengthen cooperation in the fields of trade, energy, and culture.
+<br><br>
+Both parties affirmed their commitment to the peaceful resolution of all outstanding issues in accordance with international law.
+<br><br>
+The leaders agreed to meet again within the next year.
+<hr>
+<div style="text-align:center;">[City], [Date]<br><br>[Signature — State A] &nbsp;&nbsp;&nbsp; [Signature — State B]</div>
+</div>`,
+        audio:`A communiqué is a short joint statement issued by two or more states after a meeting or negotiation. It tells the public what the outcome was — what was agreed, what was discussed. It is much shorter and less detailed than a memorandum. It does not provide historical arguments or legal analysis. It simply announces results. A typical example: a communiqué announcing that two states have decided to establish diplomatic relations.`
+      },
+      {
+        emoji:"🤝", name:"Personal Letters (Semi-Official)",
+        tag:"Head of State level · Ambassador-delivered · High political weight",
+        explain:`<p><span class="hl">Personal letters</span> — also called semi-official letters — are exchanged between Heads of State or Foreign Ministers. Despite being "personal," they carry enormous political weight.</p>
+<p>They are used to explain positions, invite to negotiations, congratulate, condole on disasters, or address sensitive bilateral issues.</p>
+<p>Famous examples: French President <span class="hl">Jacques Chirac</span> sent a personal letter to Heydar Aliyev in 2000 about France's role in the Nagorno-Karabakh mediation. Before the 1996 Lisbon OSCE Summit, Aliyev sent personal letters to <span class="hl">all OSCE heads of state</span>, enabling Azerbaijan to use its veto effectively.</p>
+<p>Letters are <span class="hl">delivered by ambassadors</span> — not by post. A handwritten letter creates an especially favorable impression.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ Signed by Head of State</span> <span class="rule-pill green">✔ Delivered by ambassador</span> <span class="rule-pill red">✘ No seal</span></div>
+<ul>
+<li>Written on standard-size, high-quality paper</li>
+<li>Sender's official position in upper left corner</li>
+<li>Address on the envelope (not in the letter body)</li>
+<li>Can be published in press — not always confidential</li>
+<li>A handwritten letter is the highest sign of personal respect</li>
+<li>Opening can reflect closeness: "My dear friend and brother" (Azerbaijan to Türkiye)</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">PERSONAL LETTER (Head of State)</span>
+<div class="lbl">President of the Republic of [State]</div>
+<br>
+<div>Your Excellency,</div>
+<br>
+<div>I am writing to you personally on a matter of great importance to our two countries.</div>
+<br>
+<div>As you are aware, the negotiations concerning [subject] have reached a critical stage. I believe that with your leadership and the shared commitment of our governments, a just resolution is within reach.</div>
+<br>
+<div>I would warmly welcome the opportunity to discuss this matter further at the earliest convenient moment.</div>
+<br>
+<div>Please accept, Your Excellency, the assurances of my highest esteem and personal respect.</div>
+<hr>
+<div>[Handwritten Signature]</div>
+<div><b>[Full Name]</b></div>
+<div>President of [State]</div>
+<div>[City], [Date]</div>
+</div>`,
+        audio:`Personal letters — also called semi-official letters — are sent between heads of state and governments. Despite being called personal, they carry high political significance. They are used to explain positions, congratulate, send condolences, or request action on sensitive matters. They are delivered personally by ambassadors, not sent by post. A famous example in your course: French President Jacques Chirac sent a personal letter to Heydar Aliyev in 2000 about France's mediation role in the Karabakh conflict. Before the 1996 Lisbon OSCE Summit, Aliyev sent personal letters to all OSCE heads of state — which helped Azerbaijan successfully use its veto.`
+      },
+      {
+        emoji:"📣", name:"Declaration",
+        tag:"Official position · Unilateral or multilateral · Public-facing",
+        explain:`<p>A <span class="hl">declaration</span> is an official statement of position by one or more states. It can be unilateral, bilateral, or multilateral.</p>
+<p>Unlike notes — which are addressed to specific states — declarations are often aimed at <span class="hl">influencing public opinion</span> and the international community broadly.</p>
+<p>Declarations are issued after summits, conferences, or to announce major policy stances.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ Unilateral / Bilateral / Multilateral</span> <span class="rule-pill green">✔ Published</span></div>
+<ul>
+<li>No specific addressee required</li>
+<li>Often aimed at public opinion, not just foreign governments</li>
+<li>Issued after summits or as standalone policy statements</li>
+<li>Can be signed jointly by multiple states</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">DECLARATION</span>
+<div class="lbl">JOINT DECLARATION</div>
+<br>
+<b>Declaration of [State A] and [State B] on the Establishment of a Strategic Partnership</b>
+<br><br>
+We, the leaders of [State A] and [State B], meeting on [Date] in [City], hereby declare our shared commitment to a strategic partnership based on the principles of mutual respect, sovereign equality, and non-interference.
+<br><br>
+We affirm our intention to deepen cooperation in defence, trade, and cultural exchange, and call upon the international community to support regional stability.
+<hr>
+<div style="text-align:center;">[Name, Title — State A] &nbsp;&nbsp; [Name, Title — State B]<br>[Date]</div>
+</div>`,
+        audio:`A declaration is an official statement of position by one or more states. It can be unilateral — from one state — bilateral — from two states — or multilateral — from many states. Unlike notes, declarations do not need to be addressed to any specific state. They are often intended to influence public opinion and the international community at large. Declarations are commonly issued at the end of summits, international conferences, or as standalone policy announcements.`
+      },
+      {
+        emoji:"⚡", name:"Telegram",
+        tag:"Rapid · Brief · Protocol-governed · Historical importance",
+        explain:`<p>Diplomatic <span class="hl">telegrams</span> were the dominant tool for fast interstate communication before electronic systems. Today they still carry political weight for rapid greetings, congratulations, and condolences.</p>
+<p>Three famous historical examples from your course:</p>
+<ul>
+<li><span class="hl">Ems Telegram (1870)</span> — Bismarck's edited version contributed to the Franco-Prussian War</li>
+<li><span class="hl">Zimmermann Telegram (1917)</span> — Germany proposed a military alliance with Mexico against the US</li>
+<li><span class="hl">Long Telegram (1946)</span> — George Kennan's Soviet policy analysis that shaped US Cold War containment strategy</li>
+</ul>
+<p>A head of state sending a telegram while flying over another country's territory is considered a gesture of <span class="hl">great goodwill</span> in diplomatic protocol.</p>
+<p>Telegrams are normal even between states with <span class="hl">no formal diplomatic relations</span>.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ Brief</span> <span class="rule-pill green">✔ Rapid</span> <span class="rule-pill green">✔ Protocol phrases</span></div>
+<ul>
+<li>Short but politically meaningful</li>
+<li>Uses same protocol formulas as other diplomatic documents</li>
+<li>Sent on elections, holidays, disasters, condolences</li>
+<li>Normal even between states without diplomatic relations</li>
+<li>Today largely replaced by secure electronic cables</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">TELEGRAM</span>
+<div class="lbl">TELEGRAM</div>
+<br>
+<b>To:</b> His Excellency [Name]<br>
+President of [Receiving State]<br>
+[City]
+<br><br>
+On the occasion of the national holiday of [Receiving State], I extend to Your Excellency, on behalf of the Government and people of [Sending State] and on my own behalf, sincere congratulations and best wishes for the continued peace and prosperity of your country and people.
+<hr>
+<div>[Name]<br>President of [Sending State]<br>[Date]</div>
+</div>`,
+        audio:`Diplomatic telegrams were once the main tool for fast communication between states. Even today, telegrams are used for congratulations, condolences, and holiday wishes at the head-of-state level. Three important historical telegrams from your course: the Ems Telegram of 1870, which Bismarck edited to help start the Franco-Prussian War; the Zimmermann Telegram of 1917, where Germany proposed a military alliance with Mexico against the United States; and the Long Telegram of 1946, George Kennan's famous analysis of Soviet policy that shaped the entire Cold War containment strategy. An important protocol note: a head of state sending a telegram while flying over another country's territory is considered a gesture of great goodwill.`
+      },
+      {
+        emoji:"👑", name:"Letter of Credence & Recall",
+        tag:"Ambassador accreditation · Head of State issued",
+        explain:`<p>The <span class="hl">Letter of Credence</span> (credentials) is issued by the Head of State of the sending country to formally authorize the ambassador to represent the state. Addressed to the Head of State of the receiving country.</p>
+<p>It contains: names and titles of both heads of state, information about the ambassador, a request to give credence to the ambassador's communications, and a hope-for-good-relations phrase.</p>
+<p>The <span class="hl">Letter of Recall</span> formally ends an ambassador's mission. It is presented by the incoming new ambassador.</p>
+<p><span class="hl">Special rule:</span> If the head of mission is <span class="hl">Chargé d'Affaires</span> — not a full ambassador — the letter is written by the <span class="hl">Foreign Minister</span> (not Head of State) and addressed to the Foreign Minister of the receiving state.</p>
+<p>New credentials are required when: Head of State changes, constitutional changes occur, or the rank of the mission changes.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill green">✔ Head of State → Head of State</span> <span class="rule-pill green">✔ Formal ceremony</span> <span class="rule-pill green">✔ Signed & sealed</span></div>
+<ul>
+<li>Original presented to Head of State; copy to Foreign Minister</li>
+<li>Date/time of presentation determines ambassador's <b>seniority</b> in diplomatic corps</li>
+<li>Before presentation: ambassador communicates only through the protocol department of the MFA</li>
+<li>Chargé d'Affaires exception: Foreign Minister → Foreign Minister</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">LETTER OF CREDENCE</span>
+<div class="lbl">From: Head of State of [Sending State]</div>
+<br>
+<b>To His Excellency [Full Name and Title]<br>Head of State of [Receiving State]</b>
+<br><br>
+Your Excellency,
+<br><br>
+Wishing to strengthen the bonds of friendship and cooperation between [Sending State] and [Receiving State], I have resolved to accredit [Full Name of Ambassador] as Ambassador Extraordinary and Plenipotentiary of [Sending State] to [Receiving State].
+<br><br>
+I request Your Excellency to give full credence to all that the Ambassador shall communicate on behalf of [Sending State], and to the assurances of the high esteem in which I hold Your Excellency and the people of [Receiving State].
+<hr>
+<div>[Signature — Head of State]</div>
+<div>[Name, Title]</div>
+<div>[City], [Date]</div>
+</div>`,
+        audio:`The Letter of Credence is issued by the Head of State of the sending country to officially authorize an ambassador. It is addressed to the Head of State of the receiving country. It includes the names and titles of both leaders, information about the ambassador, and a request to trust whatever the ambassador communicates. The original is presented to the Head of State; a copy goes to the Foreign Minister. The date and time of this ceremony determine the ambassador's seniority in the diplomatic corps. The Letter of Recall formally ends the ambassador's mission and is presented by the new incoming ambassador. Important exception: if the head of mission is a Chargé d'Affaires — not a full ambassador — then the letter is written by the Foreign Minister and addressed to the Foreign Minister of the receiving state, not the Head of State.`
+      },
+      {
+        emoji:"🗣", name:"Statement",
+        tag:"No addressee · Public-facing · No reply required",
+        explain:`<p>A <span class="hl">statement</span> is unique among diplomatic documents: it has <span class="hl">no specific addressee</span>. It is not sent to any particular state — it is published to the general public through press, TV, radio, and news agencies.</p>
+<p>Unlike notes, a statement <span class="hl">does not require a reply</span>. Even if states respond, the statement remains valid on its own.</p>
+<p>Statements are particularly effective for <span class="hl">influencing public opinion</span> and revealing another state's actions to the world. Ministries of Foreign Affairs and presidential press services publish statements regularly.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill red">✘ No specific addressee</span> <span class="rule-pill red">✘ No reply required</span> <span class="rule-pill green">✔ Published publicly</span></div>
+<ul>
+<li>No specific recipient state</li>
+<li>Aimed at public opinion and international community</li>
+<li>Published through mass media</li>
+<li>No reply is obligated</li>
+<li>Can be a press statement from MFA or presidential press service</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">STATEMENT</span>
+<div class="lbl">STATEMENT OF THE MINISTRY OF FOREIGN AFFAIRS</div>
+<div class="lbl">[Date]</div>
+<br>
+The Ministry of Foreign Affairs of [State] strongly condemns the recent actions of [Actor], which constitute a flagrant violation of international law and the principles of the United Nations Charter.
+<br><br>
+The Ministry calls upon the international community to take note of these developments and urges all parties to respect the sovereignty and territorial integrity of all states.
+<br><br>
+[State] reserves the right to take all appropriate measures to protect its national interests and the rights of its citizens.
+<hr>
+<div class="lbl">Press Service, Ministry of Foreign Affairs<br>[City], [Date]</div>
+</div>`,
+        audio:`A statement is different from all other diplomatic documents in one key way: it has no specific addressee. It is not sent to any particular state. Instead, it is published publicly — through press releases, television, radio, and news agencies. Because it has no specific recipient, no reply is required. Even if other states respond, the original statement remains valid. Statements are particularly powerful for influencing public opinion and communicating a state's position to the international community. Ministries of Foreign Affairs and presidential press services issue statements regularly.`
+      },
+      {
+        emoji:"⚔️", name:"Demarche",
+        tag:"Diplomatic action — not a document type",
+        explain:`<p>A <span class="hl">demarche</span> is NOT a document type — it is a <span class="hl">diplomatic action</span> taken to achieve a specific purpose. Any document in the diplomatic repertoire can be the instrument of a demarche.</p>
+<p>The word means "step" in French. It is a proactive diplomatic move — delivering a note, making a formal representation, or applying coordinated pressure.</p>
+<p>Even in a demarche, <span class="hl">etiquette rules must always be observed</span>. Ultimatum-like language and threats are strictly forbidden.</p>`,
+        rules:`<div class="body-text">
+<div style="margin-bottom:10px;"><span class="rule-pill red">✘ Not a document type</span> <span class="rule-pill green">✔ Diplomatic action</span></div>
+<ul>
+<li>Uses any existing document type as its tool</li>
+<li>Goal-oriented diplomatic move</li>
+<li>Etiquette must still be observed — no ultimatums</li>
+<li>Can involve notes, memorandums, or personal representations</li>
+</ul></div>`,
+        sample:`<div class="letter-wrap"><span class="badge-top">DEMARCHE (via Verbal Note)</span>
+<div class="lbl">NOTE VERBALE — DEMARCHE</div>
+<div class="lbl">No. 078/2025</div>
+<br>
+<div>The Ministry of Foreign Affairs of [State] presents its compliments to the Embassy of [State B] and, with reference to the events of [Date], wishes to express its serious concern regarding…</div>
+<br>
+<div>The Ministry calls upon the Government of [State B] to provide an immediate explanation of the above-mentioned events and to take all necessary measures to prevent their recurrence.</div>
+<br>
+<div>The Ministry reserves the right to take further steps should the situation not be resolved in an appropriate manner.</div>
+<hr>
+<div style="display:flex;justify-content:space-between;align-items:flex-end;">
+  <div class="lbl">To: Embassy of [State B]</div>
+  <div><div class="seal-circle">⚜️</div></div>
+  <div>[City], [Date]</div>
+</div>
+</div>`,
+        audio:`A demarche is not a document type — this is the most important thing to remember. A demarche is a diplomatic action — a proactive step taken to achieve a specific goal. The word comes from French and means step. Any document in the diplomatic repertoire can be used as the instrument of a demarche — a verbal note, a personal note, a memorandum. Even in a demarche, all rules of diplomatic etiquette must be followed. Ultimatum-like language and threats are strictly forbidden. The diplomat's only weapon is the word — and it must be used with precision and respect.`
+      }
+    ],
+    qa: [
+      { q:"What is the main grammatical difference between a personal note and a verbal note?", a:"A <strong>personal note</strong> is written in the <strong>first person</strong> ('I would like to inform…') and is signed. A <strong>verbal note</strong> is written in the <strong>third person</strong> ('The Ministry presents its compliments…') and is authenticated with an official seal, not a signature. This is the core distinction according to Ernest Satow." },
+      { q:"Which document type is the most widely used in daily embassy correspondence?", a:"The <strong>verbal note (note verbale)</strong>. It can handle virtually all diplomatic matters — requests, protests, notifications, congratulations — in bilateral and multilateral contexts." },
+      { q:"What color ink must be used to sign a personal note?", a:"<strong>Black ink only</strong>. Using blue, red, or green ink can carry unintended meaning and affects the formal perception of the document." },
+      { q:"How is an aide-mémoire always delivered? Can it be mailed?", a:"It must be <strong>delivered personally by hand</strong> — by the ambassador during or after a meeting. It can <strong>never</strong> be sent by post or courier." },
+      { q:"What language style is used in an aide-mémoire?", a:"<strong>Impersonal constructions</strong>: 'It is stated…', 'It is requested…', 'Attention is drawn to…', 'It is considered expedient…'. First person ('I') is never used." },
+      { q:"What is the difference between a collective note and an identic note?", a:"<strong>Collective note</strong> = several states send one joint note to one receiving state (many senders → one recipient). <strong>Identic note</strong> = one state sends identical content to several states (one sender → many recipients)." },
+      { q:"What is the concept of 'Fin de non-recevoir'?", a:"It is the rare diplomatic practice of <strong>refusing to accept a document</strong> upon presentation. It represents a complete rejection of the other party's communication." },
+      { q:"What country uniquely places the seal at the top of a note verbale?", a:"<strong>Morocco</strong> — the only country in the world that places the seal at the top of note verbales, reflecting a historical claim of precedence." },
+      { q:"When must new Letters of Credence be issued?", a:"In three situations: (1) the <strong>rank of the mission changes</strong>; (2) <strong>fundamental constitutional changes</strong> occur in the sending state; (3) the <strong>Head of State changes</strong> (election, death of monarch)." },
+      { q:"What is a demarche?", a:"A demarche is a <strong>diplomatic action</strong> — not a document type. It is a proactive step to achieve a specific diplomatic purpose, using any document as its instrument. Ultimatum-like language is strictly forbidden." },
+      { q:"What makes a statement different from a verbal note?", a:"A statement has <strong>no specific addressee</strong> — it is published publicly through mass media. It does <strong>not require a reply</strong>. A verbal note is addressed to a specific ministry or embassy and requires a verbal note in response." },
+      { q:"What happens if the head of mission is Chargé d'Affaires instead of an ambassador?", a:"The Letter of Credence is written by the <strong>Foreign Minister</strong> (not Head of State) and addressed to the <strong>Foreign Minister</strong> of the receiving state (not the Head of State)." },
+      { q:"Name the three famous historical telegrams from this course.", a:"(1) <strong>Ems Telegram (1870)</strong> — Bismarck's edited version triggered the Franco-Prussian War. (2) <strong>Zimmermann Telegram (1917)</strong> — Germany proposed a Mexico-USA military alliance. (3) <strong>Long Telegram (1946)</strong> — George Kennan's analysis that shaped US Cold War containment strategy." },
+      { q:"What is agrément in the ambassador accreditation process?", a:"Agrément is the <strong>formal approval by the receiving state</strong> for the appointment of a specific ambassador. The receiving state is <strong>not obliged to explain</strong> refusal. Agrément is required for the head of mission — other staff only need visas." },
+      { q:"What is the rule about responding to different document types?", a:"A <strong>personal note must be answered with a personal note</strong>. A <strong>verbal note must be answered with a verbal note</strong>. You cannot mix the document types in reply." }
+    ],
+    scenarios: [
+      { situation:"The military aircraft of a neighboring state entered your country's airspace without authorization three times. Your Ministry needs to formally protest and demand this does not happen again.", q:"Which document should be used?", opts:["A) Personal letter from the Head of State","B) Protest verbal note from the Ministry of Foreign Affairs","C) Aide-mémoire handed at a meeting","D) Joint communiqué"], correct:1, exp:"A <strong>protest verbal note</strong> is correct. Verbal notes are the standard tool for official protests between ministries and embassies. In protest notes, the opening and closing compliments are completely omitted — the note begins directly with the grounds for protest." },
+      { situation:"After a summit meeting between two presidents, both governments want to publish a brief formal announcement summarizing the main outcomes and their agreement to strengthen bilateral trade.", q:"What document type is this?", opts:["A) Memorandum","B) Personal note","C) Communiqué","D) Identic note"], correct:2, exp:"A <strong>communiqué</strong> — a short joint statement issued by two or more states summarizing the outcomes of meetings. Short, public, joint. Not a memorandum (which provides detailed arguments)." },
+      { situation:"An ambassador just met the Deputy Foreign Minister to raise concerns about visa delays. Before leaving the building, the ambassador wants to hand over a written record of the key points raised.", q:"Which document is the ambassador handing over?", opts:["A) Verbal note to be mailed later","B) Aide-mémoire delivered personally","C) Personal note signed in black ink","D) Declaration for the press"], correct:1, exp:"An <strong>aide-mémoire</strong> — always delivered personally, never mailed. It records meeting points in impersonal language: 'It is stated…', 'It is requested…'. No seal, no compliments." },
+      { situation:"Five states acting together want to send a joint communication to a sixth state expressing their collective concern about a recent action that may violate an international agreement.", q:"What document type do the five states use?", opts:["A) Identic note","B) Personal letters","C) Collective note","D) Declaration"], correct:2, exp:"A <strong>collective note</strong> — sent jointly by several states to one state. Five senders, one recipient. If each state sent identical content separately, that would be an identic note." },
+      { situation:"Your state wants to explain to each of the five UN Security Council permanent members the same position on a recent resolution. The content will be identical, but sent separately to each.", q:"Which document type is this?", opts:["A) Collective note","B) Identic note","C) Communiqué","D) Memorandum"], correct:1, exp:"An <strong>identic note</strong> — one sender, multiple recipients, identical content. This is exactly how Azerbaijan sent notes to France, Russia, and the US after the 2008 UN resolution." },
+      { situation:"Your Foreign Ministry wants to make a strong public condemnation of another state's actions visible to the international community through television and news agencies. No specific state is being addressed.", q:"Which document type is most appropriate?", opts:["A) Verbal note protest","B) Personal note from the Foreign Minister","C) Statement published by the MFA press service","D) Telegram"], correct:2, exp:"A <strong>statement</strong> — it has no specific addressee and is published through mass media. It does not require a reply. Statements are particularly effective for influencing public opinion." },
+      { situation:"A new president has been elected in the sending state. The ambassador currently serving in a foreign capital needs to present new documentation to officially remain in post.", q:"What document must be presented and why?", opts:["A) A letter of recall","B) New Letters of Credence, because the Head of State changed","C) A verbal note to the Foreign Ministry","D) No new document is needed"], correct:1, exp:"<strong>New Letters of Credence</strong> are required whenever the Head of State of the sending state changes. This is one of the three situations requiring new credentials — along with constitutional changes in the sending state and changes in the rank of the mission." },
+      { situation:"Your state needs to send a communication to France, Germany, and Italy regarding a trade dispute — with identical content to each country but sent as separate documents.", q:"What document type is correct?", opts:["A) Collective note signed by all three states","B) Identic notes sent to each of the three states","C) One communiqué signed by all four parties","D) Three separate memorandums"], correct:1, exp:"<strong>Identic notes</strong> — one sender (your state), multiple recipients (France, Germany, Italy), identical content, sent separately to each. This is precisely the definition of an identic note." }
+    ]
+  }
+};
+
+// ── Minimal Chinese version
+DATA.zh = JSON.parse(JSON.stringify(DATA.en));
+Object.assign(DATA.zh, {
+  appTitle: "外交函件学习",
+  appSub: "考试备考",
+  switchBtn: "🌐 English",
+  navLearn: "学习", navQA: "问答", navSc: "情景练习",
+  tLearn: "📖 所有文件类型",
+  sLearn: "点击任意文件类型进行学习。每个条目包含音频讲解、详细说明及真实范文。",
+  tQA: "🎓 考试问答",
+  sQA: "点击每个问题以查看标准答案。",
+  tSc: "🗂 情景练习",
+  sSc: "阅读情景，选择正确的文件类型。老师会用这种方式考你。",
+  tabExplain: "讲解", tabRules: "格式规则", tabSample: "范文",
+  audioLabel: "收听讲解（英语旁白）"
+});
+// Translate doc names for zh
+const zhNames = ["私人照会","照会（Note Verbale）","备忘录（Aide-Mémoire）","备忘录（Memorandum）","集体照会与相同照会","公报","私人信函（半官方信函）","声明","电报","国书与召回书","声明（Statement）","外交交涉（Demarche）"];
+DATA.zh.docs.forEach((d,i)=>{ if(zhNames[i]) d.name=zhNames[i]; });
+
+// ══════════════════════════════════════════
+//  STATE & INIT
+// ══════════════════════════════════════════
+let lang = 'en';
+let currentSpeak = null;
+
+function startApp(l) {
+  lang = l;
+  document.getElementById('langScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  buildApp();
+}
+
+function goLang() {
+  if (currentSpeak) { speechSynthesis.cancel(); currentSpeak = null; }
+  document.getElementById('langScreen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function buildApp() {
+  const d = DATA[lang];
+  document.getElementById('appTitle').textContent = d.appTitle;
+  document.getElementById('appSub').textContent = d.appSub;
+  document.getElementById('switchBtn').textContent = d.switchBtn;
+  document.getElementById('nav-learn').textContent = d.navLearn;
+  document.getElementById('nav-qa').textContent = d.navQA;
+  document.getElementById('nav-sc').textContent = d.navSc;
+  document.getElementById('t-learn').textContent = d.tLearn;
+  document.getElementById('s-learn').textContent = d.sLearn;
+  document.getElementById('t-qa').textContent = d.tQA;
+  document.getElementById('s-qa').textContent = d.sQA;
+  document.getElementById('t-sc').textContent = d.tSc;
+  document.getElementById('s-sc').textContent = d.sSc;
+
+  buildDocs(d);
+  buildQA(d);
+  buildScenarios(d);
+}
+
+function buildDocs(d) {
+  const list = document.getElementById('docList');
+  list.innerHTML = '';
+  d.docs.forEach((doc, i) => {
+    list.innerHTML += `
+    <div class="doc-item" id="doc-${i}">
+      <div class="doc-head" onclick="toggleDoc(${i})">
+        <div class="doc-emoji">${doc.emoji}</div>
+        <div class="doc-info">
+          <div class="doc-name">${doc.name}</div>
+          <div class="doc-tag">${doc.tag}</div>
+        </div>
+        <div class="doc-chevron">▼</div>
+      </div>
+      <div class="doc-body">
+        <div class="card-tabs">
+          <button class="ctab active" onclick="showPanel(event,${i},'explain')">${d.tabExplain}</button>
+          <button class="ctab" onclick="showPanel(event,${i},'rules')">${d.tabRules}</button>
+          <button class="ctab" onclick="showPanel(event,${i},'sample')">${d.tabSample}</button>
+        </div>
+        <div class="card-panel active" id="panel-${i}-explain">
+          <div class="audio-bar">
+            <button class="play-btn" id="playbtn-${i}" onclick="playAudio(${i})">▶</button>
+            <div class="audio-label"><strong>${d.audioLabel}</strong>${doc.name}</div>
+          </div>
+          <div class="body-text">${doc.explain}</div>
+        </div>
+        <div class="card-panel" id="panel-${i}-rules">
+          ${doc.rules}
+        </div>
+        <div class="card-panel" id="panel-${i}-sample">
+          <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;">Real format example — study the structure carefully.</p>
+          ${doc.sample}
+        </div>
+      </div>
+    </div>`;
+  });
+}
+
+function buildQA(d) {
+  const list = document.getElementById('qaList');
+  list.innerHTML = '';
+  d.qa.forEach((item, i) => {
+    list.innerHTML += `
+    <div class="qa-item" id="qa-${i}">
+      <div class="qa-q" onclick="toggleQA(${i})">
+        <div class="qa-num">${i+1}</div>
+        <div class="qa-q-text">${item.q}</div>
+      </div>
+      <div class="qa-a">${item.a}</div>
+    </div>`;
+  });
+}
+
+function buildScenarios(d) {
+  const list = document.getElementById('scList');
+  list.innerHTML = '';
+  d.scenarios.forEach((sc, i) => {
+    const opts = sc.opts.map((o, oi) =>
+      `<button class="sc-opt" onclick="checkSc(${i},${oi},this)">${o}</button>`
+    ).join('');
+    list.innerHTML += `
+    <div class="sc-item">
+      <div class="sc-num">Scenario ${i+1}</div>
+      <div class="sc-situation">${sc.situation}</div>
+      <div class="sc-q">❓ ${sc.q}</div>
+      <div class="sc-opts" id="scopts-${i}">${opts}</div>
+      <div class="sc-explain" id="scexp-${i}">${sc.exp}</div>
+    </div>`;
+  });
+}
+
+// ── INTERACTIONS
+function toggleDoc(i) {
+  const el = document.getElementById('doc-'+i);
+  const wasOpen = el.classList.contains('open');
+  el.classList.toggle('open');
+  if (!wasOpen) {
+    // auto-scroll
+    setTimeout(() => el.scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
+  }
+}
+
+function showPanel(e, docIdx, panel) {
+  e.stopPropagation();
+  const item = document.getElementById('doc-'+docIdx);
+  item.querySelectorAll('.ctab').forEach(t => t.classList.remove('active'));
+  item.querySelectorAll('.card-panel').forEach(p => p.classList.remove('active'));
+  e.target.classList.add('active');
+  document.getElementById(`panel-${docIdx}-${panel}`).classList.add('active');
+}
+
+function toggleQA(i) {
+  document.getElementById('qa-'+i).classList.toggle('open');
+}
+
+function checkSc(scIdx, optIdx, btn) {
+  const opts = document.getElementById('scopts-'+scIdx).querySelectorAll('.sc-opt');
+  opts.forEach(b => b.disabled = true);
+  const correct = DATA[lang].scenarios[scIdx].correct;
+  opts[correct].classList.add('correct');
+  if (optIdx !== correct) btn.classList.add('wrong');
+  const exp = document.getElementById('scexp-'+scIdx);
+  exp.classList.add('show');
+  setTimeout(() => exp.scrollIntoView({behavior:'smooth', block:'nearest'}), 100);
+}
+
+function showScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  btn.classList.add('active');
+  window.scrollTo(0, 0);
+  if (currentSpeak) { speechSynthesis.cancel(); currentSpeak = null; }
+}
+
+// ── AUDIO (TTS)
+function playAudio(i) {
+  if (!window.speechSynthesis) { alert('Text-to-speech not supported on this browser.'); return; }
+  const doc = DATA[lang].docs[i];
+  const btn = document.getElementById('playbtn-'+i);
+
+  if (currentSpeak && currentSpeak.idx === i) {
+    speechSynthesis.cancel();
+    btn.textContent = '▶';
+    currentSpeak = null;
+    return;
+  }
+  if (currentSpeak) {
+    const prevBtn = document.getElementById('playbtn-'+currentSpeak.idx);
+    if (prevBtn) prevBtn.textContent = '▶';
+    speechSynthesis.cancel();
+  }
+
+  const utter = new SpeechSynthesisUtterance(doc.audio);
+  utter.lang = 'en-US';
+  utter.rate = 0.92;
+  utter.pitch = 1.0;
+
+  // Try to pick a clear voice
+  const voices = speechSynthesis.getVoices();
+  const preferred = voices.find(v => v.lang === 'en-US' && (v.name.includes('Samantha') || v.name.includes('Daniel') || v.name.includes('Google') || v.name.includes('Karen')));
+  if (preferred) utter.voice = preferred;
+
+  btn.textContent = '⏹';
+  currentSpeak = { idx: i, utter };
+
+  utter.onend = () => { btn.textContent = '▶'; currentSpeak = null; };
+  utter.onerror = () => { btn.textContent = '▶'; currentSpeak = null; };
+
+  speechSynthesis.speak(utter);
+}
+
+// Pre-load voices on iOS
+window.addEventListener('load', () => {
+  if (window.speechSynthesis) {
+    speechSynthesis.getVoices();
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+  }
+});
+</script>
+</body>
+</html>
